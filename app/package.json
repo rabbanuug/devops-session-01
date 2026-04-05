@@ -1,0 +1,14 @@
+{
+  "name": "devops-practice-app",
+  "version": "0.1.0",
+  "description": "Zero-dependency Node.js app for DevOps practice project",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "lint":  "node --check src/server.js"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,23 @@
+# Grafana dashboard provider provisioning — loaded automatically on container start.
+#
+# Tells Grafana to watch a directory for dashboard JSON files and import them.
+# Any *.json file placed in `options.path` is auto-loaded; no manual import needed.
+#
+# disableDeletion: true   — prevents Grafana from deleting imported dashboards
+#                           when the JSON file is removed from disk.
+# allowUiUpdates: false   — dashboards are read-only in the UI; changes must be
+#                           made to devops-practice.json and the container restarted.
+# updateIntervalSeconds   — how often Grafana polls the directory for new/changed files.
+
+apiVersion: 1
+
+providers:
+  - name: devops-practice
+    orgId: 1
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: false

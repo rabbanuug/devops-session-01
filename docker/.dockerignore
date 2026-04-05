@@ -1,0 +1,38 @@
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Secrets — never bake in
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Documentation & dev config
+*.md
+*.log
+.editorconfig
+.eslintrc*
+.prettierrc*
+
+# Dependencies — always reinstall inside image
+node_modules/
+
+# CI/CD and infra — not runtime code
+.github/
+ci-cd/
+docker/
+terraform/
+ansible/
+monitoring/
+
+# IDE
+.vscode/
+.idea/
+
+# Test artifacts
+coverage/
+*.test.js
+__tests__/

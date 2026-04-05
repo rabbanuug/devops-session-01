@@ -1,0 +1,23 @@
+---
+# roles/base/handlers/main.yml
+# Handlers run once at the end of a play, after all tasks complete.
+# Multiple `notify: Restart app container` calls collapse into one handler run.
+
+- name: Restart Docker
+  ansible.builtin.systemd:
+    name: docker
+    state: restarted
+  become: true
+  listen: Restart Docker
+
+- name: Restart app container
+  # Use command instead of community.docker module
+  ansible.builtin.command:
+    cmd: docker compose up -d --no-deps app
+    chdir: /opt/devops-practice
+  become: false
+  changed_when: false
+  environment:
+    HOME: /home/ubuntu
+    PATH: "{{ ansible_env.PATH }}:/usr/local/bin:/usr/bin"
+  listen: Restart app container

@@ -1,0 +1,14 @@
+---
+# Top-level playbook — delegates all work to the `base` role.
+# Run after populating inventory from terraform output.
+#
+# Usage:
+#   ansible-lint playbook.yml
+#   ansible-playbook -i inventory.ini playbook.yml
+
+- name: Configure devops-practice server
+  hosts: app_server
+  gather_facts: true
+  # `become` is NOT set globally — tasks that need root declare it individually
+  roles:
+    - base

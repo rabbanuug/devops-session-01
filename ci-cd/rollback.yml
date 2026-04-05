@@ -1,0 +1,75 @@
+name: Rollback
+
+# Manual trigger — run from GitHub Actions UI: Actions → Rollback → Run workflow
+# Use when a deploy fails health checks or post-deploy monitoring fires.
+#
+# To find the tag to roll back to:
+#   Option A: SSH into EC2 → cat /opt/devops-practice/.prev_tag
+#   Option B: git log --oneline | head -5  (each commit SHA = a Docker tag)
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag (git SHA) to roll back to. Leave blank to use .prev_tag on EC2."
+        required: false
+        default: ""
+
+jobs:
+  rollback:
+    name: Rollback app to previous image
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: SSH into EC2 and rollback
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host:        ${{ secrets.EC2_HOST }}
+          username:    ubuntu
+          key:         ${{ secrets.EC2_SSH_KEY }}
+          timeout:     60s
+          script_stop: true
+          script: |
+            set -euo pipefail
+
+            APP_DIR=/opt/devops-practice
+
+            # Resolve the target tag — use input if provided, else read .prev_tag
+            INPUT_TAG="${{ github.event.inputs.image_tag }}"
+            if [ -n "${INPUT_TAG}" ]; then
+              TARGET_TAG="${INPUT_TAG}"
+            elif [ -f "${APP_DIR}/.prev_tag" ]; then
+              TARGET_TAG=$(cat "${APP_DIR}/.prev_tag")
+            else
+              echo "[rollback] ERROR: No tag provided and .prev_tag does not exist."
+              echo "[rollback] Specify a tag manually: git log --oneline | head -5"
+              exit 1
+            fi
+
+            echo "[rollback] Rolling back to image tag: ${TARGET_TAG}"
+
+            # Save current (bad) tag before overwriting, for forensics
+            BAD_TAG=$(grep '^APP_IMAGE_TAG=' "${APP_DIR}/.env" | cut -d'=' -f2)
+            echo "[rollback] Current (failing) tag was: ${BAD_TAG}"
+
+            sed -i "s|^APP_IMAGE_TAG=.*|APP_IMAGE_TAG=${TARGET_TAG}|" "${APP_DIR}/.env"
+
+            cd "${APP_DIR}"
+            docker compose pull app
+
+            docker compose up -d --no-deps app
+
+            echo "[rollback] Waiting for health check"
+            for i in $(seq 1 12); do
+              STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/health || true)
+              if [ "${STATUS}" = "200" ]; then
+                echo "[rollback] Health check passed (attempt ${i}) — rolled back to ${TARGET_TAG}"
+                # Update .prev_tag to reflect new state
+                echo "${BAD_TAG}" > "${APP_DIR}/.prev_tag"
+                exit 0
+              fi
+              echo "[rollback] Attempt ${i}/12 — status ${STATUS}, retrying..."
+              sleep 5
+            done
+            echo "[rollback] Health check FAILED after rollback — escalate immediately"
+            exit 1

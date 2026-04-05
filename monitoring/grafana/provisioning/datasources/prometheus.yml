@@ -1,0 +1,24 @@
+# Grafana datasource provisioning — loaded automatically on container start.
+#
+# Declares the Prometheus datasource so no manual UI configuration is needed.
+# uid: "prometheus" — this value is hardcoded in devops-practice.json dashboard
+# panels. Changing it here requires updating every panel's datasource uid in
+# the dashboard JSON.
+#
+# access: proxy — Grafana's backend makes requests to Prometheus, not the browser.
+# This works because both containers share the `internal` Docker bridge network
+# and resolve each other by service name.
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    url: http://prometheus:9090
+    access: proxy
+    isDefault: true
+    editable: false
+    jsonData:
+      httpMethod: POST
+      timeInterval: 15s   # must match prometheus.yml global.scrape_interval
